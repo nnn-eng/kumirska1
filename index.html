@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>"Құмырсқа мегаполисі" - Интерактивті оқулық</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #fcfbf7;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c2b280;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #8b7355;
+        }
+    </style>
+</head>
+<body class="text-stone-800">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Custom Icon Component using Lucide
+        const Icon = ({ name, className = "w-5 h-5", ...props }) => {
+            useEffect(() => {
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+            }, [name]);
+            return <i data-lucide={name} class={`${className}`} {...props}></i>;
+        };
+
+        function App() {
+            // Profile state
+            const [student, setStudent] = useState({
+                  year: "2026 жыл"
+            });
+
+            const [activeTab, setActiveTab] = useState('intro');
+            const [editProfile, setEditProfile] = useState(false);
+            
+            // Lab Simulation State
+            const [labStep, setLabStep] = useState(0);
+            const [isSimulating, setIsSimulating] = useState(false);
+            const [simulationDay, setSimulationDay] = useState(1);
+            
+            // Interactive Nest Hotspots
+            const [selectedNestChamber, setSelectedNestChamber] = useState(null);
+
+            // Quiz State
+            const [quizAnswers, setQuizAnswers] = useState({});
+            const [showQuizResults, setShowQuizResults] = useState(false);
+            const [quizScore, setQuizScore] = useState(0);
+
+            // Survey Stats State
+            const [surveyHover, setSurveyHover] = useState(null);
+
+            const quizQuestions = [
+                {
+                    id: 1,
+                    question: "Құмырсқалар бір-бірімен қалай байланыс орнатады?",
+                    options: [
+                        { key: "A", text: "Арнайы дыбыстар шығару арқылы" },
+                        { key: "B", text: "Феромондар (химиялық белгілер) және мұртшалары арқылы" },
+                        { key: "C", text: "Би билеу арқылы" },
+                        { key: "D", text: "Қанаттарын қағу арқылы" }
+                    ],
+                    correct: "B",
+                    explanation: "Құмырсқалар денесінен бөлінетін ерекше химиялық заттар – феромондар және сезімтал мұртшаларының жанасуы арқылы қарым-қатынас жасайды."
+                },
+                {
+                    id: 2,
+                    question: "Тәжірибе барысында 4-ші күні құмырсқалардың қанша пайызы ең қысқа жолды таңдады?",
+                    options: [
+                        { key: "A", text: "25%" },
+                        { key: "B", text: "50%" },
+                        { key: "C", text: "75%" },
+                        { key: "D", text: "90%" }
+                    ],
+                    correct: "D",
+                    explanation: "Тәжірибе нәтижесінде құмырсқалардың 90%-ы ең қысқа әрі тиімді жолмен жүре бастағаны дәлелденді."
+                },
+                {
+                    id: 3,
+                    question: "Құмырсқалардың тұқымдарды тасымалдап, өсімдіктердің таралуына көмектесуін ғылымда қалай атайды?",
+                    options: [
+                        { key: "A", text: "Мирмекохория" },
+                        { key: "B", text: "Фотосинтез" },
+                        { key: "C", text: "Трофаллаксис" },
+                        { key: "D", text: "Симбиоз" }
+                    ],
+                    correct: "A",
+                    explanation: "Мирмекохория — өсімдік тұқымдарының құмырсқалар арқылы таралу процесі."
+                },
+                {
+                    id: 4,
+                    question: "Құмырсқалардың қозғалыс логикасы мен жол салу қабілетіне негізделген қазіргі заманғы компьютерлік алгоритм қалай аталады?",
+                    options: [
+                        { key: "A", text: "Ұялы алгоритм" },
+                        { key: "B", text: "Құмырсқа алгоритмі (Ant Colony Optimization)" },
+                        { key: "C", text: "Жасанды нейрондық желі" },
+                        { key: "D", text: "Көлік матрицасы" }
+                    ],
+                    correct: "B",
+                    explanation: "Құмырсқа алгоритмі — желідегі немесе логистикадағы ең тиімді қысқа маршрутты іздеуге арналған танымал модель."
+                },
+                {
+                    id: 5,
+                    question: "Илеудегі жұмыртқа салатын және ұрпақты көбейтетін басты құмырсқа:",
+                    options: [
+                        { key: "A", text: "Жұмысшы құмырсқа" },
+                        { key: "B", text: "Сарбаз құмырсқа" },
+                        { key: "C", text: "Аналық құмырсқа (патшайым)" },
+                        { key: "D", text: "Күзетші құмырсқа" }
+                    ],
+                    correct: "C",
+                    explanation: "Аналық құмырсқа — бүкіл колонияның негізі, ол ұзақ өмір сүріп, тұрақты түрде жұмыртқа салады."
+                }
+            ];
+
+            const handleQuizSubmit = () => {
+                let score = 0;
+                quizQuestions.forEach(q => {
+                    if (quizAnswers[q.id] === q.correct) {
+                        score++;
+                    }
+                });
+                setQuizScore(score);
+                setShowQuizResults(true);
+            };
+
+            const resetQuiz = () => {
+                setQuizAnswers({});
+                setShowQuizResults(false);
+                setQuizScore(0);
+            };
+
+            // Custom Simulation Handler
+            const runSimulationStep = () => {
+                if(labStep < 6) {
+                    setLabStep(prev => prev + 1);
+                } else {
+                    setLabStep(1);
+                }
+            };
+
+            const nestChambers = [
+                { id: 'outer', title: 'Сыртқы күмбез', desc: 'Бұтақтар мен жапырақтардан жасалған қорғаныс қабаты. Жауыннан сақтайды және жылу жинайды.', x: '50%', y: '12%' },
+                { id: 'larvae', title: 'Дернәсілдер бөлмесі', desc: 'Жұмысшы құмырсқалар жұмыртқалар мен жас дернәсілдерді осында баптап, қажетті ылғалдылықты сақтайды.', x: '35%', y: '40%' },
+                { id: 'queen', title: 'Аналық камерасы', desc: 'Аналық құмырсқа (патшайым) осында өмір сүреді және тұрақты түрде жұмыртқа салады. Қауымның жүрегі.', x: '55%', y: '75%' },
+                { id: 'storage', title: 'Азық-түлік қоймасы', desc: 'Жинаған дәндер мен кепкен жәндіктер сақталатын арнайы бөлме. Қысқы қор жиналады.', x: '75%', y: '50%' }
+            ];
+
+            return (
+                <div class="min-h-screen flex flex-col">
+                    {/* Header Banner */}
+                    <header class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-amber-800 text-white shadow-xl">
+                        <div class="max-w-7xl mx-auto px-6 py-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                            <div class="flex items-center gap-4">
+                                <div class="bg-white/10 p-3 rounded-full backdrop-blur-sm border border-white/20">
+                                    <Icon name="leaf" class="w-10 h-10 text-emerald-300" />
+                                </div>
+                                <div>
+                                    <span class="text-xs font-bold tracking-widest text-emerald-350 uppercase bg-emerald-900/40 px-3 py-1 rounded-full border border-emerald-500/30">Ғылыми Жоба • 2026 жыл</span>
+                                    <h1 class="text-2xl md:text-3xl font-extrabold mt-1 text-amber-50">«ҚҰМЫРСҚА МЕГАПОЛИСІ»</h1>
+                                    <p class="text-sm text-emerald-100 font-medium">Шыны банкада жасанды илеу жасап, құмырсқаның жол салу логистикасын зерттеу</p>
+                                </div>
+                            </div>
+
+                            {/* Profile widget */}
+                            <div class="bg-stone-900/30 backdrop-blur-md p-4 rounded-xl border border-white/10 flex items-center gap-4 shadow-inner">
+                                <div class="bg-amber-100 rounded-full p-2 text-amber-900">
+                                    <Icon name="user" class="w-8 h-8" />
+                                </div>
+                                <div class="text-xs">
+                                    {editProfile ? (
+                                        <div class="flex flex-col gap-1 text-stone-800">
+                                            <input class="px-2 py-1 rounded border text-xs" value={student.name} onChange={e => setStudent({...student, name: e.target.value})} placeholder="Оқушы аты-жөні" />
+                                            <input class="px-2 py-1 rounded border text-xs" value={student.class} onChange={e => setStudent({...student, class: e.target.value})} placeholder="Сыныбы" />
+                                            <button onClick={() => setEditProfile(false)} class="bg-emerald-600 text-white px-2 py-0.5 rounded text-xs">Сақтау</button>
+                                        </div>
+                                    ) : (
+                                        <div>
+                                            <p class="font-bold text-sm text-amber-200">{student.name}</p>
+                                            <p class="text-stone-400 mt-0.5">Жетекшісі: <strong class="text-stone-200">{student.teacher}</strong></p>
+                                            <button onClick={() => setEditProfile(true)} class="text-emerald-300 hover:underline mt-1 block">Деректерді өзгерту</button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Navigation Tab Bar */}
+                    <div class="bg-stone-100 border-b border-stone-200 sticky top-0 z-30 shadow-sm overflow-x-auto">
+                        <div class="max-w-7xl mx-auto px-4 flex space-x-1 py-2">
+                            {[
+                                { id: 'intro', label: 'Кіріспе & Аңдатпа', icon: 'file-text' },
+                                { id: 'theory', label: 'Теориялық бөлім', icon: 'book-open' },
+                                { id: 'lab', label: 'Тәжірибелік Лаборатория', icon: 'flask-conical' },
+                                { id: 'analysis', label: 'Нәтижелер & Талдау', icon: 'bar-chart-2' },
+                                { id: 'quiz', label: 'Білім Тексеру (Тест)', icon: 'award' },
+                                
+                                { id: 'documents', label: 'Рецензия & Әдебиеттер', icon: 'folder-open' }
+                            ].map(tab => (
+                                <button
+                                    key={tab.id}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    class={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 whitespace-nowrap ${
+                                        activeTab === tab.id
+                                            ? 'bg-emerald-700 text-white shadow-md shadow-emerald-700/20'
+                                            : 'text-stone-600 hover:bg-stone-200 hover:text-stone-900'
+                                    }`}
+                                >
+                                    <Icon name={tab.icon} class="w-4 h-4" />
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Main Content Area */}
+                    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-8">
+                        
+                        {/* Section: Introduction */}
+                        {activeTab === 'intro' && (
+                            <div class="space-y-8 animate-fadeIn">
+                                {/* Core stats banner */}
+                                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-emerald-50 p-6 rounded-2xl border border-emerald-100 shadow-sm">
+                                    <div class="flex items-center gap-3">
+                                        <div class="bg-emerald-600 text-white p-2.5 rounded-xl">
+                                            <Icon name="target" class="w-6 h-6" />
+                                        </div>
+                                        <div>
+                                            <p class="text-xs text-stone-505 font-semibold text-stone-500 uppercase">Жоба Мақсаты</p>
+                                            <p class="text-xs font-bold text-emerald-950">Қорекке баратын ең тиімді жолды зерттеу</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <div class="bg-emerald-600 text-white p-2.5 rounded-xl">
+                                            <Icon name="lightbulb" class="w-6 h-6" />
+                                        </div>
+                                        <div>
+                                            <p class="text-xs text-stone-505 font-semibold text-stone-500 uppercase">Болжам (Гипотеза)</p>
+                                            <p class="text-xs font-bold text-emerald-950">Құмырсқалар ең қысқа жолды таңдайды</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <div class="bg-emerald-600 text-white p-2.5 rounded-xl">
+                                            <Icon name="check-circle" class="w-6 h-6" />
+                                        </div>
+                                        <div>
+                                            <p class="text-xs text-stone-505 font-semibold text-stone-500 uppercase">Түйінді Сөздер</p>
+                                            <p class="text-xs font-bold text-emerald-950">Құмырсқа, Логистика, Феромондар</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <div class="bg-emerald-600 text-white p-2.5 rounded-xl">
+                                            <Icon name="sparkles" class="w-6 h-6" />
+                                        </div>
+                                        <div>
+                                            <p class="text-xs text-stone-505 font-semibold text-stone-500 uppercase">Жаңашылдығы</p>
+                                            <p class="text-xs font-bold text-emerald-950">Мектептегі қарапайым IT-биомодель</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Abstract Languages Tabs */}
+                                <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+                                    <div class="bg-stone-50 px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+                                        <h3 class="font-bold text-lg text-stone-800 flex items-center gap-2">
+                                            <Icon name="languages" class="text-emerald-600" />
+                                            Аңдатпа / Аннотация / Abstract
+                                        </h3>
+                                    </div>
+                                    <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-stone-200">
+                                        <div class="p-6">
+                                            <div class="flex items-center gap-2 mb-3">
+                                                <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">KAZ</span>
+                                                <h4 class="font-bold text-stone-800">Қазақ тілінде</h4>
+                                            </div>
+                                            <p class="text-sm leading-relaxed text-stone-600">
+                                                Бұл ғылыми жобада құмырсқалардың тіршілік әрекеті мен жол салу ерекшеліктері зерттелді. Зерттеу барысында шыны банка ішінде жасанды илеу жасалып, құмырсқалардың қозғалысы, азық іздеу жолдары және бір-бірімен байланыс орнату тәсілдері бақыланды. Тәжірибе нәтижесінде құмырсқалардың ең қысқа әрі тиімді жолды таңдайтыны, ұжымдық жұмыс арқылы қорекке жету бағытын қалыптастыратыны анықталды.
+                                            </p>
+                                        </div>
+                                        <div class="p-6">
+                                            <div class="flex items-center gap-2 mb-3">
+                                                <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded">RUS</span>
+                                                <h4 class="font-bold text-stone-800">На русском</h4>
+                                            </div>
+                                            <p class="text-sm leading-relaxed text-stone-600">
+                                                В данной научной работе изучались особенности жизнедеятельности муравьев и их способы прокладывания маршрутов. В ходе исследования в стеклянной банке был создан искусственный муравейник, за которым проводились наблюдения. Результаты показали, что муравьи способны выбирать наиболее короткий и эффективный путь к источнику пищи благодаря коллективному поведению.
+                                            </p>
+                                        </div>
+                                        <div class="p-6">
+                                            <div class="flex items-center gap-2 mb-3">
+                                                <span class="text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">ENG</span>
+                                                <h4 class="font-bold text-stone-800">In English</h4>
+                                            </div>
+                                            <p class="text-sm leading-relaxed text-stone-600">
+                                                This research project explores the behavior of ants and the way they build routes to food sources. An artificial ant nest was created inside a glass jar, and observations were conducted on ant movement, food searching, and communication. The results showed that ants are able to find the shortest and most efficient path through collective behavior and cooperation.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Project Context & Motivation */}
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-4">
+                                        <h3 class="font-bold text-lg text-emerald-900 flex items-center gap-2 border-b pb-2">
+                                            <Icon name="trending-up" />
+                                            Зерттеудің өзектілігі
+                                        </h3>
+                                        <p class="text-sm leading-relaxed text-stone-600">
+                                            Құмырсқалар – жер шарында кең таралған және табиғаттағы ең ұйымшыл жәндіктердің бірі. Олар өз илеулерін күрделі құрылыс үлгісімен салып, қорек іздеуді ұжым болып атқарады.
+                                        </p>
+                                        <div class="bg-amber-50 p-3 rounded-lg border border-amber-200 text-xs text-amber-900 leading-normal">
+                                            <strong>Инновациялық маңызы:</strong> Қазіргі таңда құмырсқалардың қозғалыс логикасы көлік жүйесін, робот техникасын және компьютерлік бағдарламаларды («Құмырсқа алгоритмдері» арқылы) жетілдіруде белсенді қолданылып келеді.
+                                        </div>
+                                    </div>
+
+                                    <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-4 flex flex-col justify-between">
+                                        <div>
+                                            <h3 class="font-bold text-lg text-emerald-900 flex items-center gap-2 border-b pb-2">
+                                                <Icon name="check-square" />
+                                                Зерттеудің міндеттері
+                                            </h3>
+                                            <ul class="text-sm space-y-2 text-stone-600 mt-3">
+                                                <li class="flex items-start gap-2">
+                                                    <span class="bg-emerald-100 text-emerald-700 font-bold text-xs rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                                    <span>Құмырсқалардың биологиясы мен илеу құрылысы туралы теориялық білім жинақтау.</span>
+                                                </li>
+                                                <li class="flex items-start gap-2">
+                                                    <span class="bg-emerald-100 text-emerald-700 font-bold text-xs rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                                    <span>Шыны банкада жасанды экологиялық орта (илеу) жасап, тәжірибе жүргізу.</span>
+                                                </li>
+                                                <li class="flex items-start gap-2">
+                                                    <span class="bg-emerald-100 text-emerald-700 font-bold text-xs rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                                    <span>Құмырсқалардың бағытын тіркеп, олардың қысқа жолды табу заңдылығын статистика арқылы дәлелдеу.</span>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Section: Theory */}
+                        {activeTab === 'theory' && (
+                            <div class="space-y-8 animate-fadeIn">
+                                {/* Tab selector inside Theory */}
+                                <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm">
+                                    <h2 class="text-xl font-bold text-stone-800 mb-4 flex items-center gap-2">
+                                        <Icon name="book" class="text-emerald-600" />
+                                        Құмырсқалар әлемі: Теориялық зерттеу
+                                    </h2>
+
+                                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                        {/* Left Side: Biology and hierarchy */}
+                                        <div class="space-y-4">
+                                            <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+                                                <h3 class="font-bold text-emerald-900 text-sm uppercase tracking-wider mb-2">2.1 Биологиялық ерекшеліктері</h3>
+                                                <p class="text-xs text-stone-600 leading-relaxed">
+                                                    Құмырсқалар – жарғаққанаттылар отрядына жататын қоғамдық жәндіктер. Дүние жүзінде 14 мыңнан астам түрі бар. Денесі бас, көкірек және құрсақтан тұрады. Басты бағдарлау мүшесі – мұртшалары.
+                                                </p>
+                                            </div>
+
+                                            <div class="bg-amber-50 p-4 rounded-xl border border-amber-200">
+                                                <h3 class="font-bold text-amber-900 text-sm uppercase tracking-wider mb-2">2.3 Колониядағы еңбек бөлінісі</h3>
+                                                <div class="space-y-2">
+                                                    <div class="flex items-center justify-between text-xs border-b border-amber-200/50 pb-1">
+                                                        <span class="font-bold text-stone-800">Аналық (Патшайым)</span>
+                                                        <span class="text-amber-850">Жұмыртқа салады (Қауым жүрегі)</span>
+                                                    </div>
+                                                    <div class="flex items-center justify-between text-xs border-b border-amber-200/50 pb-1">
+                                                        <span class="font-bold text-stone-800">Жұмысшы құмырсқа</span>
+                                                        <span class="text-amber-850">Қорек тасиды, илеуді күтеді</span>
+                                                    </div>
+                                                    <div class="flex items-center justify-between text-xs">
+                                                        <span class="font-bold text-stone-800">Сарбаздар</span>
+                                                        <span class="text-amber-850">Ірі жақтарымен илеуді қорғайды</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="bg-stone-50 p-4 rounded-xl border border-stone-200">
+                                                <h3 class="font-bold text-stone-800 text-sm uppercase tracking-wider mb-2">2.4 Қарым-қатынас тәсілдері</h3>
+                                                <ul class="text-xs text-stone-600 space-y-1">
+                                                    <li>• <strong>Феромондар:</strong> Иіс іздері арқылы жол сілтеу</li>
+                                                    <li>• <strong>Мұртшамен жанасу:</strong> Қауіпті хабарлау</li>
+                                                    <li>• <strong>Трофаллаксис:</strong> Азық пен сұйықтық алмасу</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+
+                                        {/* Middle: Interactive Ant Nest Map */}
+                                        <div class="lg:col-span-2 bg-stone-100 p-6 rounded-xl border border-stone-200 flex flex-col justify-between relative min-h-[400px]">
+                                            <div>
+                                                <h3 class="font-bold text-stone-800 text-base mb-1">2.2 Құмырсқа илеуінің ішкі құрылысы (Интерактивті карта)</h3>
+                                                <p class="text-xs text-stone-500 mb-4">Илеудің әртүрлі камераларының атқаратын қызметін білу үшін қызыл нүктелерді нұқыңыз.</p>
+                                            </div>
+
+                                            {/* Nest Visual representation */}
+                                            <div class="relative bg-gradient-to-b from-emerald-100/30 to-amber-200/50 rounded-lg overflow-hidden flex-grow border border-stone-300 min-h-[250px] flex items-center justify-center">
+                                                {/* Simulated Hill drawing in CSS/SVG */}
+                                                <svg viewBox="0 0 400 240" class="w-full max-w-[450px] opacity-90">
+                                                    <path d="M 50 220 Q 200 40 350 220 Z" fill="#b1906c" stroke="#8b6508" stroke-width="4" />
+                                                    <path d="M 10 220 L 390 220" stroke="#715b2c" stroke-width="6" />
+                                                    {/* Internal tunnels lines representational */}
+                                                    <path d="M 200 90 C 150 110, 180 140, 130 160 C 160 190, 240 180, 220 220" fill="none" stroke="#684a23" stroke-width="12" stroke-linecap="round" />
+                                                    <path d="M 200 90 C 250 110, 220 150, 300 170" fill="none" stroke="#684a23" stroke-width="10" stroke-linecap="round" />
+                                                </svg>
+
+                                                {/* Hotspots */}
+                                                {nestChambers.map(chamber => (
+                                                    <button
+                                                        key={chamber.id}
+                                                        onClick={() => setSelectedNestChamber(chamber)}
+                                                        style={{ left: chamber.x, top: chamber.y }}
+                                                        class={`absolute w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs transition-all duration-300 transform -translate-x-1/2 -translate-y-1/2 ${
+                                                            selectedNestChamber?.id === chamber.id
+                                                                ? 'bg-red-600 text-white scale-125 shadow-lg animate-pulse'
+                                                                : 'bg-amber-600 text-amber-50 hover:bg-emerald-600'
+                                                        }`}
+                                                    >
+                                                        !
+                                                    </button>
+                                                ))}
+                                            </div>
+
+                                            {/* Hotspot details output */}
+                                            <div class="mt-4 bg-white p-4 rounded-lg border border-stone-300 min-h-[80px]">
+                                                {selectedNestChamber ? (
+                                                    <div>
+                                                        <h4 class="font-bold text-stone-800 text-sm flex items-center gap-2">
+                                                            <Icon name="info" class="text-amber-600 w-4 h-4" />
+                                                            {selectedNestChamber.title}
+                                                        </h4>
+                                                        <p class="text-xs text-stone-600 mt-1 leading-relaxed">{selectedNestChamber.desc}</p>
+                                                    </div>
+                                                ) : (
+                                                    <p class="text-xs text-stone-400 italic text-center py-2">Сынақ нүктелерін басу арқылы илеу бөлмелерінің құпиясын ашыңыз...</p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Logistics Algorithm explanation */}
+                                <div class="bg-gradient-to-r from-emerald-900 to-stone-900 text-stone-100 p-8 rounded-2xl shadow-lg">
+                                    <div class="max-w-3xl space-y-4">
+                                        <span class="text-xs font-bold tracking-wider text-amber-300 uppercase bg-amber-950/50 px-3 py-1 rounded-full border border-amber-500/30">Жол Салу Логистикасы</span>
+                                        <h3 class="text-xl font-extrabold text-white">2.5 Құмырсқалардың жол салу логистикасы мен «Құмырсқа алгоритмі»</h3>
+                                        <p class="text-sm text-stone-300 leading-relaxed">
+                                            Құмырсқалар қорек іздеу кезінде кездейсоқ бағыттармен жүреді. Алайда, қоректі тапқан соң олар қайтар жолында <strong>феромон</strong> атқаратын иіс ізін қалдырады. 
+                                        </p>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-stone-800/40 p-4 rounded-xl border border-stone-700/50 text-xs">
+                                            <div>
+                                                <h4 class="font-bold text-amber-300 mb-1">Биологиялық негіз:</h4>
+                                                <p class="text-stone-300">Қысқа жолмен жүретін құмырсқалар илеуге тезірек оралып, феромон мөлшерін жиі жаңартады. Иіс күшейген сайын, басқа құмырсқалар да сол жолды таңдай бастайды.</p>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-bold text-emerald-300 mb-1">Ақпараттық технологияда қолданылуы:</h4>
+                                                <p class="text-stone-300">Көлік жолдарын оңтайландыру (GPS навигаторлар), желілердегі деректер ағынын реттеу және өндіріс процестерін модельдеу осы заңдылыққа негізделген.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Section: Practical Lab Sim */}
+                        {activeTab === 'lab' && (
+                            <div class="space-y-8 animate-fadeIn">
+                                <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm">
+                                    <h2 class="text-xl font-bold text-stone-800 mb-1 flex items-center gap-2">
+                                        <Icon name="flask-conical" class="text-emerald-600" />
+                                        Тәжірибелік Лаборатория
+                                    </h2>
+                                    <p class="text-xs text-stone-500 mb-6">Шыны банкада жасанды илеу жасау мен бақылау кезеңдерін виртуалды түрде басып өтіңіз.</p>
+
+                                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                                        
+                                        {/* Simulator Control Panel */}
+                                        <div class="space-y-4">
+                                            <h3 class="font-bold text-stone-800 text-sm border-b pb-2">Тәжірибе Кезеңдері:</h3>
+                                            
+                                            <div class="space-y-2">
+                                                {[
+                                                    { step: 1, title: 'Банкаға топырақ салу', desc: 'Мөлдір банкаға құм мен қара топырақты қабаттап саламыз.' },
+                                                    { step: 2, title: 'Ортаны ылғалдандыру', desc: 'Су бүріккіш арқылы топырақтың қалыпты ылғалдылығын жасаймыз.' },
+                                                    { step: 3, title: 'Құмырсқаларды орналастыру', desc: 'Банкаға жиналған құмырсқаларды ақырын жібереміз.' },
+                                                    { step: 4, title: 'Қорек қою', desc: 'Екі жақтан қант (қысқа бағыт) және нан үгінділерін (ұзын бағыт) орналастырамыз.' },
+                                                    { step: 5, title: 'Қозғалысты бақылау', desc: 'Құмырсқалардың қозғалысын және бағытын күн сайын тіркейміз.' },
+                                                    { step: 6, title: 'Нәтижелерді талдау', desc: 'Тәжірибе нәтижелерін бақылау күнделігіне енгіземіз.' }
+                                                ].map((item) => (
+                                                    <button
+                                                        key={item.step}
+                                                        onClick={() => setLabStep(item.step)}
+                                                        class={`w-full text-left p-3 rounded-xl border text-xs transition-all duration-200 ${
+                                                            labStep === item.step
+                                                                ? 'bg-emerald-50 border-emerald-500 shadow-sm'
+                                                                : 'bg-stone-50 border-stone-200 hover:bg-stone-100'
+                                                        }`}
+                                                    >
+                                                        <div class="flex items-center gap-2 font-bold text-stone-800">
+                                                            <span class={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${
+                                                                labStep === item.step ? 'bg-emerald-600 text-white' : 'bg-stone-300 text-stone-700'
+                                                            }`}>{item.step}</span>
+                                                            {item.title}
+                                                        </div>
+                                                        {labStep === item.step && (
+                                                            <p class="text-stone-600 mt-2 leading-relaxed animate-fadeIn">{item.desc}</p>
+                                                        )}
+                                                    </button>
+                                                ))}
+                                            </div>
+
+                                            <button 
+                                                onClick={runSimulationStep} 
+                                                class="w-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold py-3 rounded-xl shadow-md transition duration-200 flex items-center justify-center gap-2"
+                                            >
+                                                <Icon name="play" class="w-4 h-4" />
+                                                {labStep === 0 ? 'Тәжірибені бастау' : 'Келесі кезеңге өту'}
+                                            </button>
+                                        </div>
+
+                                        {/* Visual representation of the Lab Jar */}
+                                        <div class="lg:col-span-2 bg-stone-50 rounded-2xl border border-stone-200 p-6 flex flex-col items-center justify-between min-h-[450px]">
+                                            <div class="w-full text-center border-b pb-4">
+                                                <span class="text-xs font-bold text-emerald-700 uppercase tracking-widest">Виртуалды интерактивті банка симуляторы</span>
+                                                <h3 class="font-bold text-stone-800 mt-1">«Құмырсқа илеуі» тәжірибелік көрінісі</h3>
+                                            </div>
+
+                                            {/* Dynamic Jar Graphic depending on step */}
+                                            <div class="relative w-64 h-80 my-4 flex items-end justify-center">
+                                                {/* Jar Glass Structure */}
+                                                <div class="absolute inset-0 border-4 border-slate-300/60 rounded-b-[40px] rounded-t-[15px] bg-sky-50/5 shadow-inner backdrop-blur-[1px] overflow-hidden">
+                                                    {/* Metallic cap */}
+                                                    <div class="absolute top-0 left-0 right-0 h-4 bg-amber-600 border-b border-amber-800 flex items-center justify-center">
+                                                        <div class="w-12 h-1 bg-amber-500/50 rounded-full"></div>
+                                                    </div>
+
+                                                    {/* Soil Layer */}
+                                                    {labStep >= 1 && (
+                                                        <div class="absolute bottom-0 left-0 right-0 h-48 bg-stone-700 border-t-2 border-stone-600 transition-all duration-1000 animate-slideUp">
+                                                            {/* Sand layers details */}
+                                                            <div class="absolute bottom-4 left-0 right-0 h-6 bg-yellow-700/40"></div>
+                                                            <div class="absolute bottom-20 left-0 right-0 h-4 bg-yellow-600/30"></div>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Moisture detail */}
+                                                    {labStep >= 2 && (
+                                                        <div class="absolute bottom-0 left-0 right-0 h-48 bg-emerald-950/10 transition-all duration-500">
+                                                            {/* Droplets overlay */}
+                                                            <div class="absolute top-2 left-4 w-1.5 h-1.5 bg-blue-400/40 rounded-full"></div>
+                                                            <div class="absolute top-8 right-6 w-1 h-1 bg-blue-400/40 rounded-full"></div>
+                                                            <div class="absolute top-16 left-8 w-1 h-1 bg-blue-400/40 rounded-full"></div>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Ants overlay */}
+                                                    {labStep >= 3 && (
+                                                        <div class="absolute bottom-0 left-0 right-0 h-48">
+                                                            {/* Tunnels carved */}
+                                                            <div class="absolute left-8 bottom-8 w-16 h-8 bg-stone-900/60 rounded-full border border-stone-800"></div>
+                                                            <div class="absolute right-12 bottom-20 w-20 h-10 bg-stone-900/60 rounded-full border border-stone-800"></div>
+                                                            <div class="absolute left-20 bottom-24 w-12 h-12 bg-stone-900/60 rounded-full border border-stone-800"></div>
+                                                            
+                                                            {/* Little Ants */}
+                                                            <div class="absolute left-10 bottom-10 w-2 h-1 bg-black rounded-full animate-pulse"></div>
+                                                            <div class="absolute left-16 bottom-12 w-2 h-1 bg-black rounded-full animate-bounce"></div>
+                                                            <div class="absolute right-20 bottom-22 w-2 h-1 bg-black rounded-full"></div>
+                                                            <div class="absolute left-24 bottom-26 w-2 h-1 bg-black rounded-full"></div>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Food overlay */}
+                                                    {labStep >= 4 && (
+                                                        <div class="absolute bottom-48 left-0 right-0 h-6">
+                                                            {/* Sugar Left */}
+                                                            <div class="absolute left-4 bottom-0 flex flex-col items-center">
+                                                                <span class="text-[8px] font-bold bg-white/80 px-1 rounded border">Қант</span>
+                                                                <div class="w-4 h-3 bg-white border border-stone-300 rounded shadow-sm"></div>
+                                                            </div>
+                                                            {/* Breadcrumbs Right */}
+                                                            <div class="absolute right-4 bottom-0 flex flex-col items-center">
+                                                                <span class="text-[8px] font-bold bg-amber-50 px-1 rounded border">Нан</span>
+                                                                <div class="flex gap-0.5">
+                                                                    <div class="w-1.5 h-1.5 bg-amber-500 rounded-full"></div>
+                                                                    <div class="w-2 h-2 bg-amber-600 rounded-full"></div>
+                                                                    <div class="w-1.5 h-1.5 bg-amber-700 rounded-full"></div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Pheromone Trails Visual */}
+                                                    {labStep >= 5 && (
+                                                        <div class="absolute inset-x-0 bottom-0 top-12 pointer-events-none">
+                                                            {/* Interactive line from top of soil to sugar */}
+                                                            <svg class="w-full h-full">
+                                                                {/* Trail 1 (Main shortest route to Sugar) */}
+                                                                <path d="M 128 120 C 100 130, 80 160, 40 185" fill="none" stroke="#10b981" stroke-width="4" stroke-dasharray="4" class="animate-pulse" />
+                                                                {/* Trail 2 (Alternate route to Breadcrumbs) */}
+                                                                <path d="M 128 120 C 150 140, 180 150, 220 185" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4" opacity="0.6" />
+                                                            </svg>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            {/* Status indicator */}
+                                            <div class="bg-stone-100 p-4 rounded-xl border border-stone-200 w-full text-center">
+                                                {labStep === 0 && <p class="text-xs text-stone-600 font-medium">Тәжірибенің барысын бақылау үшін сол жақтан кез келген батырманы басыңыз немесе «Тәжірибені бастау» батырмасын нұқыңыз.</p>}
+                                                {labStep === 1 && <p class="text-xs text-stone-600 font-medium"><strong>1-кезең:</strong> Қабаттардың (құм/топырақ) салынуы қозғалыстың сырттай бақылануын жеңілдетеді.</p>}
+                                                {labStep === 2 && <p class="text-xs text-stone-600 font-medium"><strong>2-кезең:</strong> Ылғалды топырақ құмырсқалардың туннельдер қазып, илеу жасауына және бұзылмауына өте қолайлы.</p>}
+                                                {labStep === 3 && <p class="text-xs text-stone-600 font-medium"><strong>3-кезең:</strong> Жаңа ортада құмырсқалар алғашында белгісіз бағыттармен зерттеу жүргізеді.</p>}
+                                                {labStep === 4 && <p class="text-xs text-stone-600 font-medium"><strong>4-кезең:</strong> Азық ретінде қант (көмірсу көзі) және нан үгінділері қойылды.</p>}
+                                                {labStep === 5 && <p class="text-xs text-stone-600 font-medium"><strong>5-кезең:</strong> Бақылау жүргізілді. Құмырсқалардың жол бойына қалдырған жасыл түсті феромон белгісін (иіс ізін) байқауға болады.</p>}
+                                                {labStep === 6 && <p class="text-xs text-stone-600 font-medium"><strong>6-кезең:</strong> Тәжірибе нәтижесі бойынша гипотеза толығымен дәлелденді. Олар ең қысқа жолды таңдады.</p>}
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Section: Results & Analysis */}
+                        {activeTab === 'analysis' && (
+                            <div class="space-y-8 animate-fadeIn">
+                                {/* Results Data Table */}
+                                <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm">
+                                    <h2 class="text-xl font-bold text-stone-800 mb-1 flex items-center gap-2">
+                                        <Icon name="bar-chart-2" class="text-emerald-600" />
+                                        Тәжірибе Нәтижелері мен Диаграммасы
+                                    </h2>
+                                    <p class="text-xs text-stone-500 mb-6">4 күн бойы жүргізілген бақылау деректері мен оқушылар арасында алынған сауалнама қорытындысы.</p>
+
+                                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                        
+                                        {/* Chart 1: Trail Shortest Path Selection Percentage */}
+                                        <div class="bg-stone-50 p-6 rounded-xl border border-stone-200 flex flex-col justify-between">
+                                            <div>
+                                                <h3 class="font-bold text-sm text-stone-800 mb-4 uppercase tracking-wider">Ең қысқа жолды пайдаланған құмырсқалар үлесі (%)</h3>
+                                                <div class="space-y-4">
+                                                    {[
+                                                        { day: '1-күн', pct: 25, color: 'bg-emerald-300', text: 'Құмырсқалар әртүрлі бағытта қозғалды, кездейсоқ іздеу.' },
+                                                        { day: '2-күн', pct: 50, color: 'bg-emerald-400', text: 'Қорекке апаратын бірнеше негізгі жол қалыптасты.' },
+                                                        { day: '3-күн', pct: 75, color: 'bg-emerald-500', text: 'Құмырсқалардың басым бөлігі феромондар ізімен жүрді.' },
+                                                        { day: '4-күн', pct: 90, color: 'bg-emerald-600', text: 'Ең қысқа жол ресми және тұрақты бағытқа айналды.' }
+                                                    ].map((item, index) => (
+                                                        <div key={index} class="space-y-1">
+                                                            <div class="flex justify-between text-xs">
+                                                                <span class="font-bold text-stone-700">{item.day}</span>
+                                                                <span class="font-bold text-emerald-850">{item.pct}%</span>
+                                                            </div>
+                                                            <div class="w-full bg-stone-200 h-4 rounded-full overflow-hidden">
+                                                                <div class={`${item.color} h-full rounded-full transition-all duration-1000`} style={{ width: `${item.pct}%` }}></div>
+                                                            </div>
+                                                            <p class="text-[10px] text-stone-500 italic">{item.text}</p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                            <div class="mt-4 pt-4 border-t border-stone-200 text-xs text-stone-600 leading-normal">
+                                                <strong>Қорытынды түйін:</strong> Жол қысқарған сайын одан өту уақыты да қысқарды. Бұл сол бағыттағы феромон (иіс) концентрциясының күрт жоғарылауына себеп болды.
+                                            </div>
+                                        </div>
+
+                                        {/* Questionnaire Interactive results */}
+                                        <div class="bg-stone-50 p-6 rounded-xl border border-stone-200">
+                                            <h3 class="font-bold text-sm text-stone-800 mb-1 uppercase tracking-wider">Сауалнама Қорытындысы (10 Оқушы)</h3>
+                                            <p class="text-[11px] text-stone-500 mb-4">«Құмырсқалар туралы не білемін?» тақырыбындағы сынып сауалнамасы.</p>
+
+                                            <div class="space-y-2 max-h-[250px] overflow-y-auto pr-2">
+                                                {[
+                                                    { q: 'Құмырсқалардың қоғам болып өмір сүретінін білемін', yes: 9, no: 1 },
+                                                    { q: 'Құмырсқалардың илеу салатынын білемін', yes: 10, no: 0 },
+                                                    { q: 'Феромон деген ұғымды бұрын естігенмін', yes: 4, no: 6 },
+                                                    { q: 'Құмырсқалардың ең қысқа жолды таңдайтынын білемін', yes: 9, no: 1 },
+                                                    { q: 'Бұл тақырып маған қызықты болды', yes: 10, no: 0 }
+                                                ].map((item, index) => (
+                                                    <div 
+                                                        key={index} 
+                                                        onMouseEnter={() => setSurveyHover(index)}
+                                                        onMouseLeave={() => setSurveyHover(null)}
+                                                        class={`p-2 rounded-lg transition-all duration-200 ${surveyHover === index ? 'bg-amber-100/40 border border-amber-200' : 'bg-white border border-stone-200'}`}
+                                                    >
+                                                        <p class="text-[11px] font-semibold text-stone-700 leading-tight">{item.q}</p>
+                                                        <div class="flex items-center gap-4 mt-2">
+                                                            <div class="flex items-center gap-1">
+                                                                <div class="w-2.5 h-2.5 bg-emerald-600 rounded-full"></div>
+                                                                <span class="text-[10px] font-bold text-stone-600">Иә: {item.yes * 10}% ({item.yes} оқушы)</span>
+                                                            </div>
+                                                            <div class="flex items-center gap-1">
+                                                                <div class="w-2.5 h-2.5 bg-red-500 rounded-full"></div>
+                                                                <span class="text-[10px] font-bold text-stone-600">Жоқ: {item.no * 10}% ({item.no} оқушы)</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            {/* Survey Summary Graph */}
+                                            <div class="mt-4 pt-4 border-t border-stone-200 flex items-center justify-between text-xs">
+                                                <div>
+                                                    <p class="font-bold text-stone-800">Жалпы Қорытынды (орташа мән)</p>
+                                                    <p class="text-[10px] text-stone-500">Басым көпшілігі жаңа ақпарат алды</p>
+                                                </div>
+                                                <div class="flex items-center gap-2">
+                                                    <span class="bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded text-[11px]">«ИӘ» Жауабы: 86%</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Section: Quiz */}
+                        {activeTab === 'quiz' && (
+                            <div class="space-y-8 animate-fadeIn">
+                                <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm max-w-3xl mx-auto">
+                                    <div class="text-center border-b pb-4 mb-6">
+                                        <div class="bg-amber-100 text-amber-900 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-2 shadow-sm">
+                                            <Icon name="award" class="w-6 h-6" />
+                                        </div>
+                                        <h2 class="text-xl font-bold text-stone-800">Оқулық бойынша білім тексеру тесті</h2>
+                                        <p class="text-xs text-stone-500">Алған біліміңізді тексеріп, ұпайыңызды анықтаңыз!</p>
+                                    </div>
+
+                                    {!showQuizResults ? (
+                                        <div class="space-y-6">
+                                            {quizQuestions.map((q, qIndex) => (
+                                                <div key={q.id} class="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-3">
+                                                    <h3 class="font-bold text-stone-800 text-sm flex gap-2">
+                                                        <span>{qIndex + 1}.</span>
+                                                        <span>{q.question}</span>
+                                                    </h3>
+                                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                                        {q.options.map((opt) => (
+                                                            <button
+                                                                key={opt.key}
+                                                                onClick={() => setQuizAnswers({ ...quizAnswers, [q.id]: opt.key })}
+                                                                class={`text-left p-3 rounded-lg border text-xs font-semibold transition-all duration-150 ${
+                                                                    quizAnswers[q.id] === opt.key
+                                                                        ? 'bg-emerald-600 text-white border-emerald-700 shadow-md shadow-emerald-600/10'
+                                                                        : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                                                                }`}
+                                                            >
+                                                                <span class="mr-2 opacity-75">{opt.key})</span>
+                                                                {opt.text}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            ))}
+
+                                            <button
+                                                onClick={handleQuizSubmit}
+                                                disabled={Object.keys(quizAnswers).length < quizQuestions.length}
+                                                class="w-full bg-emerald-700 hover:bg-emerald-800 disabled:bg-stone-300 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-xl shadow-md transition duration-200 text-sm"
+                                            >
+                                                Тестіні аяқтау & Нәтижені көру
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div class="space-y-6 text-center animate-fadeIn">
+                                            <div class="p-6 bg-emerald-50 rounded-2xl border border-emerald-200 inline-block mx-auto min-w-[200px]">
+                                                <p class="text-xs text-emerald-800 font-bold uppercase tracking-wider">Сіздің Нәтижеңіз:</p>
+                                                <h3 class="text-4xl font-black text-emerald-950 mt-1">{quizScore} / {quizQuestions.length}</h3>
+                                                <p class="text-xs text-emerald-700 mt-1 font-semibold">
+                                                    {quizScore === quizQuestions.length ? 'Керемет! Сіз нағыз жас зерттеушісіз!' : 'Жақсы нәтиже! Қатемен жұмыс жасап көріңіз.'}
+                                                </p>
+                                            </div>
+
+                                            {/* Detailed review of errors */}
+                                            <div class="text-left space-y-4 mt-6">
+                                                <h3 class="font-bold text-stone-800 text-sm border-b pb-2">Қателерді талдау:</h3>
+                                                {quizQuestions.map((q, index) => {
+                                                    const isCorrect = quizAnswers[q.id] === q.correct;
+                                                    return (
+                                                        <div key={q.id} class={`p-4 rounded-xl border ${isCorrect ? 'bg-emerald-50/40 border-emerald-200' : 'bg-red-50/40 border-red-200'}`}>
+                                                            <h4 class="font-bold text-xs text-stone-800">
+                                                                {index + 1}. {q.question}
+                                                            </h4>
+                                                            <p class="text-[11px] mt-1 text-stone-600">
+                                                                Сіздің жауабыңыз: <strong class={isCorrect ? 'text-emerald-750' : 'text-red-700'}>{quizAnswers[q.id]}</strong> | 
+                                                                Дұрыс жауап: <strong class="text-emerald-750">{q.correct}</strong>
+                                                            </p>
+                                                            <p class="text-[11px] mt-2 bg-white p-2.5 rounded border leading-relaxed text-stone-500">
+                                                                <strong>Түсіндірме:</strong> {q.explanation}
+                                                            </p>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+
+                                            <button
+                                                onClick={resetQuiz}
+                                                class="mt-4 bg-stone-850 hover:bg-stone-900 text-white text-xs font-bold px-6 py-2.5 rounded-lg transition duration-200"
+                                            >
+                                                Қайта тапсыру
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Section: Presentation Helper */}
+                        {activeTab === 'presentation' && (
+                            <div class="space-y-8 animate-fadeIn">
+                                <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm max-w-4xl mx-auto">
+                                    <div class="flex items-center justify-between border-b pb-4 mb-6">
+                                        <div>
+                                            <h2 class="text-xl font-bold text-stone-800">Жобаны Қорғауға Арналған Слайд Көмекшісі</h2>
+                                            <p class="text-xs text-stone-500">Конференция мен сынып алдында қорғау сөзінің толық интерактивті сценарийі.</p>
+                                        </div>
+                                        <div class="bg-amber-100 text-amber-900 px-3 py-1 rounded-full text-xs font-bold border border-amber-300">
+                                            4-сынып деңгейі
+                                        </div>
+                                    </div>
+
+                                    {/* Speech layout slider */}
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        <div class="space-y-2 col-span-1">
+                                            {[
+                                                { step: 1, title: 'Аудиториямен амандасу', time: '0:30 мин' },
+                                                { step: 2, title: 'Тақырып және Мақсат', time: '1:00 мин' },
+                                                { step: 3, title: 'Тәжірибе Сипаттамасы', time: '1:30 мин' },
+                                                { step: 4, title: 'Бақылау мен Анализ', time: '1:30 мин' },
+                                                { step: 5, title: 'Жоба Қорытындысы', time: '1:00 мин' }
+                                            ].map((s, idx) => (
+                                                <div key={idx} class="p-3 bg-stone-50 rounded-xl border border-stone-200 text-xs">
+                                                    <div class="flex items-center justify-between font-bold text-stone-800">
+                                                        <span>Слайд {s.step}</span>
+                                                        <span class="text-[10px] text-emerald-600 font-semibold">{s.time}</span>
+                                                    </div>
+                                                    <p class="text-stone-600 font-medium mt-1">{s.title}</p>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        <div class="md:col-span-2 bg-gradient-to-br from-emerald-50 to-amber-50/30 p-6 rounded-2xl border border-stone-200 flex flex-col justify-between">
+                                            <div>
+                                                <div class="flex items-center gap-2 text-xs font-bold text-emerald-800 bg-emerald-150 p-2 rounded border border-emerald-200">
+                                                    <Icon name="mic" class="w-4 h-4 text-emerald-600" />
+                                                    Оқушының Сөйлеу Мәтіні:
+                                                </div>
+
+                                                <div class="mt-4 text-xs text-stone-600 leading-relaxed space-y-3 max-h-[300px] overflow-y-auto pr-2">
+                                                    <p><strong>«Қайырлы күн, құрметті қазылар алқасы, ұстаздар және оқушылар!</strong></p>
+                                                    <p>Менің ғылыми жобамның тақырыбы: <em>«Құмырсқа мегаполисі»: Шыны банкада жасанды илеу жасап, құмырсқаның жол салу логистикасын зерттеу.</em></p>
+                                                    <p>Мен бұл тақырыпты таңдадым, себебі құмырсқалардың қорекке жету үшін ең қысқа жолды қалай табатыны және олардың ұйымшылдық қабілеті мені қатты қызықтырды.</p>
+                                                    <p><strong>Тәжірибе барысы:</strong> Мен шыны банкаға құм мен қара топырақты салып, жасанды экологиялық илеу жасадым. Ішіне құмырсқаларды орналастырып, қорек ретінде қант пен нан үгінділерін орнаттым.</p>
+                                                    <p>Бақылау нәтижесінде, алғашқы күндері құмырсқалар әртүрлі бағытқа бейберекет тарағанымен, 4-ші күні олардың 90%-ы ең қысқа әрі тиімді бір бағытпен ғана қозғала бастады. Олар жол бойына <em>феромон</em> атты арнайы иіс ізін қалдырып, бір-бірін бағыттағаны дәлелденді.</p>
+                                                    <p><strong>Қорытындылай келе,</strong> менің зерттеуім басында қойылған гипотезаны толығымен дәлелдеді. Құмырсқалардың жол таңдау жүйесі қазіргі көлік логистикасы мен жасанды интеллект технологияларын дамытуға үлкен септігін тигізеді. Назар қойып тыңдағандарыңызға рақмет!»</p>
+                                                </div>
+                                            </div>
+
+                                            <div class="mt-4 pt-4 border-t border-stone-200 text-[10px] text-stone-500 flex justify-between items-center">
+                                                <span>* Осы мәтінді дауыстап оқып жаттығыңыз.</span>
+                                                <span class="font-bold">Жалпы уақыты: ~5 минут</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Section: Documents & Bibliography */}
+                        {activeTab === 'documents' && (
+                            <div class="space-y-8 animate-fadeIn">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                    
+                                    {/* Review Panel */}
+                                    <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-4">
+                                        <h3 class="font-bold text-lg text-stone-800 flex items-center gap-2 border-b pb-2">
+                                            <Icon name="file-check" class="text-emerald-600" />
+                                            Жобаға Рецензия
+                                        </h3>
+                                        <div class="bg-stone-50 p-4 rounded-xl border text-xs text-stone-600 leading-relaxed space-y-2">
+                                            <p><strong>Рецензент пікірі:</strong> «Ұсынылып отырған ғылыми жобада оқушы құмырсқалардың тіршілік әрекетін бақылап, олардың қорекке жету жолдарын зерттеуге тамаша талпыныс жасаған. Жобаның тақырыбы жоғары деңгейде өзекті.»</p>
+                                            <p>Практикалық бөлімнің маңызы ерекше. Бақылау нәтижелері кестелер мен диаграммалар арқылы көрнекі түрде дәлелденген. Оқушының бақылау, салыстыру және қорытынды шығару дағдылары жақсы қалыптасқан.</p>
+                                            <div class="pt-2 border-t mt-2 text-[11px] text-stone-500 flex justify-between">
+                                                <span>Бағалау: Өте жақсы (Ұсынылады)</span>
+                                                <span>Мектептің ғылыми кеңесі</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Bibliography Panel */}
+                                    <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-4">
+                                        <h3 class="font-bold text-lg text-stone-800 flex items-center gap-2 border-b pb-2">
+                                            <Icon name="list" class="text-emerald-600" />
+                                            Пайдаланылған Әдебиеттер Тізімі
+                                        </h3>
+                                        <div class="space-y-2 max-h-[220px] overflow-y-auto pr-2">
+                                            {[
+                                                'Қазақстан Республикасы Оқу-ағарту министрлігі. Жаратылыстану. 4-сынып оқулығы. – Астана: «Атамұра», 2023.',
+                                                'Әбілқасымова А.Е., Құрманова Г.К. Бастауыш мектепте зерттеушілік жұмыстарды ұйымдастыру. – Алматы, 2021.',
+                                                'Қалиева С.А. Жануарлар әлемі және биоалуантүрлілік. – Алматы: Эверо, 2020.',
+                                                'Ахметова Г.Т. Экология негіздері. – Алматы: Бастау, 2021.',
+                                                '«Білім әлемі» ғылыми-әдістемелік журналы. Жаратылыстану пәніндегі тәжірибелік жұмыстар. №2, 2023.'
+                                            ].map((book, index) => (
+                                                <div key={index} class="flex gap-2 text-xs text-stone-650 leading-relaxed items-start">
+                                                    <span class="font-bold text-emerald-700">{index + 1}.</span>
+                                                    <span>{book}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        )}
+
+                    </main>
+
+                    {/* Footer */}
+                    <footer class="bg-stone-900 text-stone-400 text-xs py-6 mt-12 border-t border-stone-850">
+                        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                            <p>© 2026 «Құмырсқа мегаполисі» • Мектеп оқушыларына арналған электронды интерактивті оқулық.</p>
+                            <div class="flex gap-4">
+                                <span class="hover:text-stone-300 transition cursor-help">Нұсқаулық</span>
+                                <span>|</span>
+                                <span class="hover:text-stone-300 transition cursor-help">Көмек</span>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        // Render React Application
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
